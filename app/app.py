@@ -9,6 +9,10 @@ import os
 
 import flet as ft
 
+import i18n_ca
+
+i18n_ca.activar()  # toda la interfaz en catalán (solo lo que se ve; los datos no cambian)
+
 import theme_kairos as K
 from data_base import DatabaseManager
 from doctor_page.general_manager import GeneralManagerDoctor

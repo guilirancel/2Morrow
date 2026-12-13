@@ -61,3 +61,10 @@ Todas con `GRANT ... TO authenticated`, `ENABLE ROW LEVEL SECURITY` y políticas
 
 ### 8. Dependencias
 `requirements.txt`: `scikit-learn==1.9.1` fijado (los `.pkl` del equipo se guardaron con esa versión), `matplotlib`, `pandas`, `joblib`.
+
+---
+
+## 2026-12-13 · Interfaz en catalán y mejoras para la demo
+**Módulo:** `app/i18n_ca.py` (nuevo), `app/app.py`, gráficas y PDF de la visita.
+**Justificación técnica:** el equipo decide presentar la app en catalán. Traducir en la capa de presentación evita cambiar los valores guardados (categorías, relaciones, tipos de evento), que siguen en castellano en `LogPatient` y en las tablas.
+**Detalle del cambio:** `i18n_ca.activar()` se llama en `app.py` antes de crear controles y hace que `Text`, botones, campos, desplegables, casillas y tooltips pasen su texto por `t()`. Nuevo valor en `registro_diario.data`: `brote_paciente` (0/1); nuevo `aviso.tipo`: `brote_paciente`. La demo comparte una sola base en memoria entre sesiones (`DemoDatabase.compartida()`).
