@@ -20,6 +20,7 @@ import flet as ft
 import theme_kairos as K
 from kairos_data import guardar_evento, leer_eventos
 
+MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"]
 CATEGORIAS = ["Taxi o transporte", "Fisioterapia", "Farmacia", "Ayuda en casa", "Aire acondicionado", "Psicología", "Adaptar la casa", "Otros"]
 SEN_EUR_MES = (583, 1500)  # Sociedad Española de Neurología: 7.000-18.000 €/año de gasto de bolsillo
 FASES = [("Solicitud", "Has entregado la solicitud."),
@@ -41,6 +42,7 @@ class GastosPatient:
         self.uuid: str = app.perfil.get("UUID", "")
         self.categoria: str | None = None
         self.mensaje: str = ""
+        self.msg_impacto: str = ""
         self.importe = ft.TextField(label="Importe en €", keyboard_type=ft.KeyboardType.NUMBER, text_size=K.TXT_GRANDE, width=170,
                                     on_submit=self._guardar_gasto)
         self.raiz = ft.Container(expand=True, padding=ft.Padding.symmetric(horizontal=24, vertical=20))
@@ -69,7 +71,7 @@ class GastosPatient:
     def _guardar_impacto(self, campo: str) -> None:
         data = {"fecha": date.today().isoformat(), "trabajo_perdido": int(campo == "trabajo"), "planes_cancelados": int(campo == "planes")}
         ok = guardar_evento(self.db, self.uuid, "impacto", data)
-        self.mensaje = "Apuntado. Tu unidad lo verá en el informe de la visita." if ok else "No se ha podido guardar."
+        self.msg_impacto = "Apuntado. Tu unidad lo verá en el informe de la visita." if ok else "No se ha podido guardar."
         self._pintar()
 
     def _siguiente_fase(self, actual: int) -> None:
@@ -80,14 +82,16 @@ class GastosPatient:
     # ---------- UI ----------
     def _contenido(self) -> list[ft.Control]:
         gastos = leer_eventos(self.db, self.uuid, "gasto")
-        desde = (date.today() - timedelta(days=29)).isoformat()
+        desde = date.today().replace(day=1).isoformat()  # este mes natural
         recientes = [g for g in gastos if g.get("fecha", "") >= desde]
+        impactos = [i for i in leer_eventos(self.db, self.uuid, "impacto") if i.get("fecha", "") >= desde]
+        dias_trabajo = sum(int(i.get("trabajo_perdido") or 0) for i in impactos)
+        planes = sum(int(i.get("planes_cancelados") or 0) for i in impactos)
         total = sum(float(g.get("importe_eur") or 0) for g in recientes)
 
-        resumen = K.tarjeta(K.texto("En los últimos 30 días has gastado", 16, K.GRIS, True),
+        resumen = K.tarjeta(K.texto(f"Este mes ({MESES[date.today().month - 1]}) has gastado", 16, K.GRIS, True),
                             ft.Text(_eur(total), size=48, weight=ft.FontWeight.BOLD, color=K.NARANJA_OSCURO),
-                            K.texto(f"Las personas con EM en España pagan de su bolsillo entre {_eur(SEN_EUR_MES[0])} y {_eur(SEN_EUR_MES[1])} al mes "
-                                    "(Sociedad Española de Neurología).", 15, K.GRIS),
+                            K.texto("Es tuyo: te sirve para tus trámites y tu unidad lo ve en la visita.", 15, K.GRIS),
                             *[ft.Text(f"· {g['fecha'][8:10]}/{g['fecha'][5:7]}  {g['categoria']}: {_eur(float(g['importe_eur']))}", size=15, color=K.TINTA)
                               for g in reversed(recientes[-5:])], bg=K.NARANJA_CLARO)
 
@@ -102,6 +106,8 @@ class GastosPatient:
                           *([K.texto(self.mensaje, 15, K.NARANJA_OSCURO, True)] if self.mensaje else []))
 
         impacto = K.tarjeta(K.texto("Hoy, por el cansancio, he tenido que…", 16, K.GRIS, True),
+                            K.texto(f"Este mes: {dias_trabajo} días sin poder trabajar · {planes} planes cancelados", 15, K.TINTA, True),
+                            *([K.texto(self.msg_impacto, 15, K.NARANJA_OSCURO, True)] if self.msg_impacto else []),
                             ft.Row([K.boton_grande("Faltar al trabajo", lambda e: self._guardar_impacto("trabajo")),
                                     K.boton_grande("Cancelar un plan", lambda e: self._guardar_impacto("planes"))], spacing=10))
 

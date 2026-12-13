@@ -238,7 +238,7 @@ class LoginPage:
     def entrar_demo(self, rol: str) -> None:
         """Modo demostración: base de datos en memoria con pacientes de ejemplo (no toca Supabase)."""
         from demo_backend import DemoDatabase
-        db = DemoDatabase()
+        db = DemoDatabase.compartida()
         self.page.controls.clear()
         self.on_login_success(db, db.perfil(rol))
 

@@ -55,6 +55,14 @@ class MananaPatient:
                                            ft.Text("Aún no has contado cómo ha ido hoy.", size=K.TXT, color=K.TINTA, expand=True)]),
                                    ft.Row([K.boton_grande("Registrar mi día (1 minuto)", lambda e: self.app.ir_a("Registrar"), seleccionado=True)]),
                                    bg="white"))
+            # Sin el registro de hoy no hay previsión: el modelo necesita cómo ha ido el día
+            m = date.today() + timedelta(days=1)
+            hijos.append(K.tarjeta(K.texto(f"Mañana · {fecha_larga(m)}" + (f" · {round(t_man)}°" if t_man is not None else ""), 16, K.NARANJA_OSCURO, True),
+                                   K.titulo("Cuéntanos tu día y te diremos cómo estarás mañana"),
+                                   K.texto("La previsión sale de lo que nos cuentas hoy (cansancio, sueño, estrés y síntomas) y del tiempo de mañana.",
+                                           K.TXT, K.GRIS), bg=K.NARANJA_CLARO))
+            hijos.append(K.texto("Kairos no diagnostica: te ayuda a repartir tu energía. Ante la duda, llama a tu unidad.", 14, K.GRIS))
+            return K.pantalla(*hijos)
 
         m = date.today() + timedelta(days=1)
         color = K.RIESGO_COLOR.get(p.get("riesgo") or "", K.GRIS)

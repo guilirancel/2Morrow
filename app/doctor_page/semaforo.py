@@ -91,11 +91,10 @@ class SemaforoDoctor:
             ft.Column([ft.Text("Mañana", size=11, color=K.GRIS), K.chip_riesgo(r["riesgo"])], spacing=2, width=130),
             ft.Column([ft.Text("Cansancio 14 días", size=11, color=K.GRIS), _barras(r["fat14"])], spacing=2, width=140),
             ft.Column([ft.Text("Registro 30 d", size=11, color=K.GRIS), ft.Text(f"{r['adh']:.0f} %" if r["adh"] is not None else "—", size=15, weight=ft.FontWeight.BOLD)],
-                      spacing=2, width=100)], spacing=12, vertical_alignment=ft.CrossAxisAlignment.CENTER)
+                      spacing=2, width=100)], spacing=12, run_spacing=8, wrap=True, vertical_alignment=ft.CrossAxisAlignment.CENTER)
         # Segunda línea: desencadenante + acciones (así no se aplasta en pantallas de portátil)
-        pie = ft.Row([ft.Container(width=18),
-                      ft.Text(f"Desencadenante principal: {r['trig']}", size=13, color=K.TINTA, expand=True),
-                      *acciones], spacing=12, vertical_alignment=ft.CrossAxisAlignment.CENTER)
+        pie = ft.Row([ft.Text(f"Desencadenante principal: {r['trig']}", size=13, color=K.TINTA, width=330),
+                      *acciones], spacing=12, run_spacing=6, wrap=True, vertical_alignment=ft.CrossAxisAlignment.CENTER)
         return ft.Container(bgcolor="white", border_radius=14, padding=14, content=ft.Column([datos, pie], spacing=6, tight=True))
 
     def _contenido(self) -> list[ft.Control]:
@@ -105,12 +104,12 @@ class SemaforoDoctor:
         hoy = (date.today() - timedelta(days=1)).isoformat()
         n = {s: sum(r["sem"] == s for r in filas) for s in "rag"}
         cifras = [("Pacientes", len(filas)), ("Avisos abiertos", n["r"]), ("Riesgo alto mañana", n["a"]),
-                  ("Registraron ayer u hoy", sum((r.get("ultimo") or "") >= hoy for r in filas))]
+                  ("Registraron ayer u hoy", _pct(sum((r.get("ultimo") or "") >= hoy for r in filas), len(filas)))]
         hijos: list[ft.Control] = [
             K.titulo("Unidad de EM · Semáforo de pacientes", 24),
-            ft.Row([ft.Container(expand=True, bgcolor="white", border_radius=14, padding=14, border=ft.Border(top=ft.BorderSide(4, K.NARANJA)),
+            ft.Row([ft.Container(width=175, bgcolor="white", border_radius=14, padding=14, border=ft.Border(top=ft.BorderSide(4, K.NARANJA)),
                                  content=ft.Column([ft.Text(t, size=12, color=K.GRIS), ft.Text(str(v), size=26, weight=ft.FontWeight.BOLD)], spacing=2, tight=True))
-                    for t, v in cifras], spacing=10)]
+                    for t, v in cifras], spacing=10, run_spacing=10, wrap=True)]
         if self.estado:
             hijos.append(K.tarjeta(K.texto(self.estado, 16, K.NARANJA_OSCURO, True), bg=K.NARANJA_CLARO, padding=12))
         hijos += [self._fila(r) for r in filas] or [K.vacio("Aún no tienes pacientes. Añádelos con su correo.")]
@@ -132,3 +131,8 @@ class SemaforoDoctor:
         self._cache, self.estado = None, ""
         self._pintar()
         return self.raiz
+
+
+def _pct(n: int, total: int) -> str:
+    """«6 de 8 (75 %)»: deja claro sobre cuántos pacientes se cuenta."""
+    return f"{n} de {total} ({round(100 * n / total) if total else 0} %)"
