@@ -142,7 +142,9 @@ class FichaDoctor:
         avisos = leer_eventos(self.db, self.paciente or "", "aviso")
         registros = leer_registros(self.db, self.paciente or "")
         posibles = {a["fecha"]: a.get("tipo", "sintomas_24h") for a in avisos}
-        posibles.update({r["fecha"]: "sintomas_24h" for r in registros if int(r.get("sintomas_persisten_24h") or 0)})
+        for r in registros:
+            if int(r.get("sintomas_persisten_24h") or 0):
+                posibles.setdefault(r["fecha"], "sintomas_24h")
         estados = {e["fecha"]: e["estado"] for e in (f.get("episodios") or [])}
         lineas = []
         for fe in sorted(posibles, reverse=True)[:6]:
@@ -150,9 +152,10 @@ class FichaDoctor:
             botones = [ft.TextButton(t, on_click=lambda e, fe=fe, t=t: self._episodio(fe, t.lower()),
                                      style=ft.ButtonStyle(padding=ft.Padding.symmetric(horizontal=8, vertical=0)))
                        for t in ("Brote", "Pseudobrote", "Descartado")]
-            lineas.append(ft.Row([ft.Text(f"{fe}", size=15, width=95), ft.Text("Urgencia" if posibles[fe] == "urgencia" else "> 24 h", size=14, width=70),
+            lineas.append(ft.Row([ft.Text(f"{fe}", size=15, width=95), ft.Text({"urgencia": "Urgencia", "brote_paciente": "Lo marca"}.get(posibles[fe], "> 24 h"), size=14, width=70,
+                                          tooltip="El paciente cree que tiene un brote" if posibles[fe] == "brote_paciente" else None),
                                   ft.Text(est.capitalize() if est else "Pendiente", size=14, weight=ft.FontWeight.BOLD, color=K.TINTA if est else K.ROJO, width=90),
-                                  *botones], spacing=4))
+                                  *botones], spacing=4, wrap=True, run_spacing=0))
         episodios = K.tarjeta(K.seccion("Episodios para confirmar (síntomas > 24 h: la app avisa, la unidad decide)"),
                               *(lineas or [K.texto("Sin avisos de síntomas > 24 h.", 15, K.GRIS)]))
 
