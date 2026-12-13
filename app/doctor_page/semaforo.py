@@ -84,16 +84,19 @@ class SemaforoDoctor:
                                   bgcolor=K.NARANJA, color="white"),
                         ft.IconButton(ft.Icons.PERSON_REMOVE_ROUNDED, icon_color=K.GRIS, tooltip="Dar de baja del seguimiento",
                                       on_click=lambda e, r=r: self._pedir_baja(r["id"]))]
-        return ft.Container(bgcolor="white", border_radius=14, padding=14, content=ft.Row([
+        datos = ft.Row([
             ft.Container(width=18, height=18, border_radius=9, bgcolor=COL[r["sem"]], tooltip=TXT_SEM[r["sem"]]),
             ft.Column([ft.Text(r["nombre"], size=16, weight=ft.FontWeight.BOLD, color=K.TINTA),
                        ft.Text(TXT_SEM[r["sem"]], size=12, color=COL[r["sem"]] if r["sem"] == "r" else K.GRIS)], spacing=2, width=190),
             ft.Column([ft.Text("Mañana", size=11, color=K.GRIS), K.chip_riesgo(r["riesgo"])], spacing=2, width=130),
             ft.Column([ft.Text("Cansancio 14 días", size=11, color=K.GRIS), _barras(r["fat14"])], spacing=2, width=140),
             ft.Column([ft.Text("Registro 30 d", size=11, color=K.GRIS), ft.Text(f"{r['adh']:.0f} %" if r["adh"] is not None else "—", size=15, weight=ft.FontWeight.BOLD)],
-                      spacing=2, width=100),
-            ft.Column([ft.Text("Desencadenante principal", size=11, color=K.GRIS), ft.Text(r["trig"], size=13, color=K.TINTA)], spacing=2, expand=True),
-            *acciones], spacing=12, vertical_alignment=ft.CrossAxisAlignment.CENTER))
+                      spacing=2, width=100)], spacing=12, vertical_alignment=ft.CrossAxisAlignment.CENTER)
+        # Segunda línea: desencadenante + acciones (así no se aplasta en pantallas de portátil)
+        pie = ft.Row([ft.Container(width=18),
+                      ft.Text(f"Desencadenante principal: {r['trig']}", size=13, color=K.TINTA, expand=True),
+                      *acciones], spacing=12, vertical_alignment=ft.CrossAxisAlignment.CENTER)
+        return ft.Container(bgcolor="white", border_radius=14, padding=14, content=ft.Column([datos, pie], spacing=6, tight=True))
 
     def _contenido(self) -> list[ft.Control]:
         if self._cache is None:

@@ -152,7 +152,7 @@ class FichaDoctor:
                        for t in ("Brote", "Pseudobrote", "Descartado")]
             lineas.append(ft.Row([ft.Text(f"{fe}", size=15, width=95), ft.Text("Urgencia" if posibles[fe] == "urgencia" else "> 24 h", size=14, width=70),
                                   ft.Text(est.capitalize() if est else "Pendiente", size=14, weight=ft.FontWeight.BOLD, color=K.TINTA if est else K.ROJO, width=90),
-                                  *botones], spacing=4))
+                                  *botones], spacing=4, wrap=True, run_spacing=0))
         episodios = K.tarjeta(K.seccion("Episodios para confirmar (síntomas > 24 h: la app avisa, la unidad decide)"),
                               *(lineas or [K.texto("Sin avisos de síntomas > 24 h.", 15, K.GRIS)]))
 
