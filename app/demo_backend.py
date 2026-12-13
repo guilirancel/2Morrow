@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import copy
 import itertools
+import random
 from datetime import datetime, timedelta
 from types import SimpleNamespace
 from typing import Any
@@ -25,6 +26,9 @@ from data_base import DatabaseManager
 
 DOCTORA = "00000000-0000-4000-8000-000000000d01"
 FAMILIAR = "00000000-0000-4000-8000-000000000f01"
+ADHERENCIA = [0.92, 0.88, 0.8, 0.62, 0.95, 0.7, 0.84, 0.55]  # fracción de días que registra cada paciente
+_COMPARTIDA: "DemoDatabase | None" = None
+
 COHORTE = [  # (paciente del dataset, nombre, sexo, provincia)
     ("PAC_006", "Marta García", "Femenino", "Barcelona"), ("PAC_018", "Jordi Puig", "Masculino", "Girona"),
     ("PAC_010", "Laura Serra", "Femenino", "Tarragona"), ("PAC_061", "Núria Vidal", "Femenino", "Barcelona"),
@@ -150,8 +154,17 @@ class DemoDatabase(DatabaseManager):
     def __init__(self) -> None:
         super().__init__()
         self._client = _MemoryClient()  # type: ignore[assignment]
+        self._dia = datetime.now().date()
         self._sembrar()
         self._publicar_previsiones()
+
+    @classmethod
+    def compartida(cls) -> "DemoDatabase":
+        """Una sola base de demo para todas las sesiones: lo que escribe la familia lo ve la paciente y la unidad."""
+        global _COMPARTIDA
+        if _COMPARTIDA is None or _COMPARTIDA._dia != datetime.now().date():
+            _COMPARTIDA = cls()
+        return _COMPARTIDA
 
     def connect_database(self) -> bool:
         return True
@@ -195,6 +208,10 @@ class DemoDatabase(DatabaseManager):
                 for f in filas[-2:]:
                     f["parestesias"] = 1
                 filas[-1]["sintomas_persisten_24h"] = 1
+            # Adherencia realista (tipo Floodlight): cada paciente se salta algunos días; los 2 últimos de Marta y Jordi se mantienen
+            azar = random.Random(1000 + i)
+            tasa = ADHERENCIA[i % len(ADHERENCIA)]
+            filas = [f for k, f in enumerate(filas) if (i < 2 and k >= len(filas) - 2) or azar.random() < tasa]
             for f in filas:
                 dt = datetime.fromisoformat(f["fecha"]).replace(hour=20, tzinfo=hoy.tzinfo)
                 datos = {k: v for k, v in f.items() if k not in ("paciente_id",)}

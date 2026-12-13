@@ -51,10 +51,12 @@ def guardar_dia(db: DatabaseManager, uuid: str, data: dict) -> dict:
     data["sintomas_persisten_24h"] = sintomas_24h(data, ayer)
     ok = guardar_evento(db, uuid, "registro_diario", data)
     urgente = bool(data.get("urgencia"))
-    if ok and (data["sintomas_persisten_24h"] or urgente):
-        guardar_evento(db, uuid, "aviso", {"fecha": hoy.isoformat(), "tipo": "urgencia" if urgente else "sintomas_24h",
+    brote = bool(data.get("brote_paciente"))
+    if ok and (data["sintomas_persisten_24h"] or urgente or brote):
+        guardar_evento(db, uuid, "aviso", {"fecha": hoy.isoformat(),
+                                           "tipo": "urgencia" if urgente else "brote_paciente" if brote else "sintomas_24h",
                                            "sintomas": [s for s in SINTOMAS if int(data.get(s) or 0)]})
     pred = prevision_de(db, uuid)["pred"] if ok else {}
     if ok:
         publicar_prevision(db, uuid, pred)
-    return {"ok": ok, "aviso_24h": bool(data["sintomas_persisten_24h"]), "urgente": urgente, "pred": pred}
+    return {"ok": ok, "aviso_24h": bool(data["sintomas_persisten_24h"]) or brote, "urgente": urgente, "pred": pred}

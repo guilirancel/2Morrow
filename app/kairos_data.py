@@ -162,6 +162,8 @@ def vincular_familiar(db: DatabaseManager, uuid_pat: str, email: str, relacion: 
         return False, "No hay ninguna cuenta de familiar con ese correo. Pídele que se registre en Kairos como «Familiar»."
     if any(f["UUID_FAM"] == u["UUID"] for f in familiares_del_paciente(db, uuid_pat)):
         return False, f"{u['name']} ya está en tu lista."
+    if relacion == "Pareja" and any(f.get("relacion") == "Pareja" for f in familiares_del_paciente(db, uuid_pat)):
+        return False, "Ya tienes una pareja en tu lista. Si ha cambiado, quítala primero."
     ok = bool(db.insert_rows_database("Family-Patient", {"UUID_FAM": u["UUID"], "UUID_Patient": uuid_pat, "relacion": relacion,
                                                          "comparte_prevision": True, "comparte_notas": True}))
     return ok, (f"{u['name']} ya puede ver lo que compartes." if ok else "No se ha podido añadir.")

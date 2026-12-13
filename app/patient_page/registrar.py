@@ -48,6 +48,7 @@ class RegistrarPatient:
 
     def _reset(self) -> None:
         self.paso, self.resp, self.sint, self.urg = 0, {}, set(), set()
+        self.brote = False
         self.resultado: dict | None = None
         self.mfis: dict[int, int] = {}
         self.eq = 70
@@ -77,7 +78,7 @@ class RegistrarPatient:
                     "pasos_diarios": ultima.get("pasos_diarios", 6000), "variacion_pasos_pct": 0.0,
                     "temperatura_c": round(t_hoy, 1),
                     "variacion_temperatura_c": round(t_hoy - float(ultima.get("temperatura_c") or t_hoy), 1),
-                    **{s: int(s in self.sint) for s in SINTOMAS}, "urgencia": sorted(self.urg)}
+                    **{s: int(s in self.sint) for s in SINTOMAS}, "urgencia": sorted(self.urg), "brote_paciente": int(self.brote)}
             self.resultado = guardar_dia(db, uuid, data)
         except Exception as e:  # noqa: BLE001 - nunca romper la UI
             print(f"Error guardando el registro: {e}")
@@ -110,6 +111,10 @@ class RegistrarPatient:
         atras = [ft.TextButton("Atrás", icon=ft.Icons.ARROW_BACK_ROUNDED, on_click=lambda e: self._atras())] if self.paso else []
         return [self._progreso(), K.titulo(preg), *botones, *atras]
 
+    def _toggle_brote(self) -> None:
+        self.brote = not self.brote
+        self._pintar()
+
     def _atras(self) -> None:
         self.paso = max(0, self.paso - 1)
         self._pintar()
@@ -122,6 +127,9 @@ class RegistrarPatient:
                 K.texto("Marca todos los que notes hoy.", color=K.GRIS),
                 ft.Row(chips, wrap=True, spacing=10, run_spacing=10),
                 K.tarjeta(K.seccion("Señales de urgencia (si te pasa, llama al 112)"), ft.Row(urg, wrap=True, spacing=8, run_spacing=8), bg="#FFF5F4"),
+                K.tarjeta(K.seccion("¿Crees que estás teniendo un brote?"),
+                          K.texto("Síntomas nuevos o que empeoran y duran más de un día. Avisaremos a tu unidad y ellos lo confirmarán.", 15, K.GRIS),
+                          ft.Row([K.chip("Sí, creo que tengo un brote", self.brote, lambda e: self._toggle_brote(), 16)]), bg="#FFF5F4"),
                 ft.Row([K.boton_grande(etiqueta, self._guardar, seleccionado=True)]),
                 ft.TextButton("Atrás", icon=ft.Icons.ARROW_BACK_ROUNDED, on_click=lambda e: self._atras())]
 

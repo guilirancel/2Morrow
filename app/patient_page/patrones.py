@@ -71,6 +71,23 @@ class PatronesPatient:
                           for c, t in [(K.VERDE, "Día bueno"), (K.AMBAR, "Regular"), (K.ROJO, "Día duro"), ("#ECEAE6", "Sin registro")]], wrap=True, spacing=14)
         hijos.append(K.tarjeta(K.texto("Cómo han ido tus días", 16, K.GRIS, True), ft.Row(celdas, wrap=True, spacing=4, run_spacing=4), leyenda))
 
+        # 1b. Gráfica: tu cansancio y el calor, día a día (dos franjas alineadas, sin doble eje)
+        serie = ch.get("cansancio_y_tmax", [])[-30:]
+        if serie:
+            alto = 70
+            def barra(v: float | None, maximo: float, color: str, tip: str) -> ft.Control:
+                h = 3 if v is None else max(3, alto * min(v, maximo) / maximo)
+                return ft.Container(width=8, height=h, bgcolor=color if v is not None else "#ECEAE6", border_radius=3, tooltip=tip)
+            fila_c = ft.Row([barra(d["cansancio"], 10, _color_dia(d["cansancio"]), f"{d['fecha']}") for d in serie],
+                            spacing=3, vertical_alignment=ft.CrossAxisAlignment.END, height=alto)
+            fila_t = ft.Row([barra(d["tmax"], 40, K.ROJO if (d["tmax"] or 0) > 28 or d["salto_brusco"] else "#F2B48A",
+                                   f"{d['fecha']}: {d['tmax']:.0f} °C" if d["tmax"] is not None else d["fecha"]) for d in serie],
+                            spacing=3, vertical_alignment=ft.CrossAxisAlignment.END, height=alto)
+            hijos.append(K.tarjeta(K.texto("Tu cansancio y el calor (últimos 30 días)", 16, K.GRIS, True),
+                                   K.texto("Cansancio", 14, K.GRIS), fila_c,
+                                   K.texto("Temperatura (en rojo: más de 28 °C o cambio brusco)", 14, K.GRIS), fila_t,
+                                   K.texto("Mira si las barras altas de arriba coinciden con las rojas de abajo.", 15, K.TINTA)))
+
         # 2. Tendencia
         if k.get("tendencia") in TENDENCIA:
             t, c = TENDENCIA[k["tendencia"]]
